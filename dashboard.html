@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baron Carr — Platform Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0e0d0b;
+      --paper: #f5f2ec;
+      --gold: #b8963e;
+      --gold-light: #d4b06a;
+      --muted: #7a7469;
+      --rule: #d8d2c7;
+      --white: #ffffff;
+      --green: #22c55e;
+      --green-bg: #e8f5f0;
+      --green-text: #1a7a50;
+      --amber-bg: #fff7e6;
+      --amber-text: #a05c00;
+      --red-bg: #fff0f0;
+      --red-text: #c0392b;
+      --blue-bg: #edf3ff;
+      --blue-text: #3355bb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── SHARED SITE NAV ── */
+    .site-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1rem 3rem;
+      background: rgba(245,242,236,0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+      font-family: 'DM Mono', monospace;
+    }
+    .site-nav-logo { font-size: .65rem; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); text-decoration: none; }
+    .site-nav-links { display: flex; gap: 2rem; list-style: none; }
+    .site-nav-links a { font-size: .58rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color .2s; }
+    .site-nav-links a:hover { color: var(--ink); }
+    .site-nav-links a.active { color: var(--gold); border-bottom: 1px solid var(--gold); padding-bottom: 2px; }
+
+    /* ── DASHBOARD NAV ── */
+    .dash-nav {
+      position: sticky; top: 52px; z-index: 100;
+      background: rgba(245,242,236,0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 36px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .dash-nav-brand { display: flex; flex-direction: column; gap: 2px; }
+    .dash-nav-eyebrow { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+    .dash-nav-title { font-size: 18px; font-weight: bold; letter-spacing: -.02em; }
+    .dash-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .dash-tab {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--rule);
+      border-radius: 20px; padding: 6px 14px;
+      font-size: 12px; cursor: pointer;
+      font-family: 'Cormorant Garamond', serif;
+      transition: all .15s;
+    }
+    .dash-tab:hover { color: var(--ink); border-color: var(--ink); }
+    .dash-tab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .dash-status { display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+
+    /* ── LAYOUT ── */
+    .dash-body { max-width: 1120px; margin: 0 auto; padding: 36px; padding-top: 52px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── CARDS / GRID ── */
+    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 28px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.5fr; gap: 22px; margin-bottom: 22px; }
+    .grid-2-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+    .stat-card {
+      background: var(--white); border: 1px solid var(--rule);
+      border-radius: 10px; padding: 18px 22px;
+    }
+    .stat-card-label { font-family: 'DM Mono', monospace; font-size: 10px; color: #aaa; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 6px; }
+    .stat-card-value { font-size: 26px; font-weight: bold; letter-spacing: -.02em; }
+    .stat-card-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ── SECTION HEADERS ── */
+    .section-eyebrow { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+    .section-title { font-size: 28px; font-weight: normal; letter-spacing: -.02em; margin-bottom: 6px; }
+    .section-sub { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+
+    /* ── TABLE / LIST ── */
+    .table-card { background: var(--white); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; margin-bottom: 22px; }
+    .table-head { padding: 18px 24px; border-bottom: 1px solid #f0ede8; background: #f8f8f5; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .table-row { display: grid; padding: 16px 24px; border-bottom: 1px solid #f0ede8; align-items: center; transition: background .15s; }
+    .table-row:last-child { border-bottom: none; }
+    .table-row:hover { background: #fafaf5; }
+    .row-primary { font-size: 15px; font-weight: 700; }
+    .row-secondary { font-size: 13px; color: var(--muted); }
+    .row-value { font-size: 14px; font-weight: 600; color: var(--gold); }
+
+    /* ── CHIP ── */
+    .chip { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; letter-spacing: .03em; font-family: 'DM Mono', monospace; }
+    .chip-published, .chip-ready, .chip-Active { background: var(--green-bg); color: var(--green-text); }
+    .chip-editing, .chip-draft, .chip-Proposal { background: var(--amber-bg); color: var(--amber-text); }
+    .chip-planned, .chip-research { background: #f0f0f0; color: #888; }
+    .chip-apply { background: var(--blue-bg); color: var(--blue-text); }
+    .chip-high { background: var(--red-bg); color: var(--red-text); }
+    .chip-medium { background: var(--amber-bg); color: var(--amber-text); }
+
+    /* ── BAR ── */
+    .bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .bar-track { flex: 1; height: 5px; background: #f0ede8; border-radius: 3px; }
+    .bar-fill { height: 100%; border-radius: 3px; transition: width .5s ease; }
+    .bar-label { font-size: 12px; color: var(--muted); min-width: 28px; }
+
+    /* ── DARK CARD ── */
+    .dark-card { background: var(--ink); color: var(--paper); border-radius: 10px; padding: 24px 28px; }
+    .dark-card-eyebrow { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .15em; text-transform: uppercase; color: var(--gold-light); margin-bottom: 16px; }
+
+    /* ── COMMAND CENTER ── */
+    .priority-item { display: flex; align-items: flex-start; gap: 14px; padding: 16px 0; border-bottom: 1px solid #f0ede8; }
+    .priority-item:last-child { border-bottom: none; }
+    .priority-num { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: .2em; min-width: 24px; padding-top: 2px; }
+    .priority-content h4 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .priority-content p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* ── MOAT ── */
+    .moat-score-card {
+      background: var(--ink); color: var(--paper);
+      border-radius: 10px; padding: 36px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+    .moat-big-num { font-size: 80px; font-weight: bold; letter-spacing: -.04em; line-height: 1; }
+    .moat-badge { margin-top: 20px; padding: 8px 18px; background: rgba(184,150,62,.15); border-radius: 8px; font-size: 12px; color: var(--gold-light); font-weight: 600; }
+    .moat-desc { margin-top: 18px; font-size: 12px; color: rgba(245,242,236,.4); line-height: 1.6; max-width: 200px; }
+
+    /* ── ACTION CARDS ── */
+    .action-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+    .action-card { background: #fafaf5; border-radius: 8px; padding: 18px 20px; }
+    .action-icon { font-size: 22px; margin-bottom: 8px; }
+    .action-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+    .action-desc { font-size: 12px; color: var(--muted); line-height: 1.65; }
+
+    /* ── NEWSROOM ── */
+    .beat-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; padding: 16px 24px; border-bottom: 1px solid #f0ede8; align-items: center; }
+    .beat-row:last-child { border-bottom: none; }
+
+    /* ── CONSULTING SERVICES ── */
+    .service-item { background: rgba(245,242,236,.06); border-radius: 8px; padding: 18px 20px; }
+    .service-num { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: .2em; margin-bottom: 8px; }
+    .service-title { font-size: 16px; font-weight: 600; color: var(--paper); margin-bottom: 14px; }
+    .service-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .service-tag { font-family: 'DM Mono', monospace; font-size: 10px; padding: 3px 8px; border: 1px solid rgba(245,242,236,.2); color: rgba(245,242,236,.5); border-radius: 4px; }
+
+    /* ── GRANT FIT BAR ── */
+    .grant-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1.2fr; padding: 16px 24px; border-bottom: 1px solid #f0ede8; align-items: center; }
+    .grant-row:last-child { border-bottom: none; }
+
+    @media (max-width: 768px) {
+      .dash-nav { flex-direction: column; gap: 12px; top: 60px; }
+      .dash-body { padding: 16px; padding-top: 140px; }
+      .grid-3, .grid-2, .action-grid { grid-template-columns: 1fr; }
+      .beat-row, .grant-row { grid-template-columns: 1fr 1fr; gap: 6px; }
+      .site-nav { padding: 1rem 1.5rem; }
+      .site-nav-links { gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SHARED SITE NAV -->
+  <nav class="site-nav">
+    <a class="site-nav-logo" href="index.html">The Baron Carr Company</a>
+    <ul class="site-nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="baron-ecosystem.html">Media Ecosystem</a></li>
+      <li><a href="harlem-in-focus-practicum.html">Harlem in Focus</a></li>
+      <li><a href="dashboard.html" class="active">Dashboard</a></li>
+    </ul>
+  </nav>
+
+  <!-- DASHBOARD NAV -->
+  <div class="dash-nav">
+    <div class="dash-nav-brand">
+      <span class="dash-nav-eyebrow">The Baron Carr Company</span>
+      <span class="dash-nav-title">Platform Dashboard</span>
+    </div>
+    <div class="dash-tabs">
+      <button class="dash-tab active" onclick="switchTab('command')">Command Center</button>
+      <button class="dash-tab" onclick="switchTab('podcast')">Podcast</button>
+      <button class="dash-tab" onclick="switchTab('newsroom')">Newsroom</button>
+      <button class="dash-tab" onclick="switchTab('consulting')">Consulting</button>
+      <button class="dash-tab" onclick="switchTab('moat')">Moat Score</button>
+    </div>
+    <div class="dash-status">
+      <div class="status-dot"></div>
+      <span class="status-label">3 active streams</span>
+    </div>
+  </div>
+
+  <div class="dash-body">
+
+    <!-- ── COMMAND CENTER ── -->
+    <div class="panel active" id="panel-command">
+      <div style="margin-bottom:32px">
+        <div class="section-eyebrow">Baron Carr Company</div>
+        <h2 class="section-title">Command Center</h2>
+        <p class="section-sub">Weekly priorities, platform health, and active revenue streams.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat-card">
+          <div class="stat-card-label">Active Revenue</div>
+          <div class="stat-card-value">$41k</div>
+          <div class="stat-card-sub">Consulting pipeline</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Episodes Published</div>
+          <div class="stat-card-value">2</div>
+          <div class="stat-card-sub">2 in production</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Grant Prospects</div>
+          <div class="stat-card-value">5</div>
+          <div class="stat-card-sub">1 ready to submit</div>
+        </div>
+      </div>
+
+      <div class="grid-2-equal">
+        <div class="table-card">
+          <div class="table-head">This Week's Priorities</div>
+          <div style="padding: 4px 24px 16px">
+            <div class="priority-item">
+              <span class="priority-num">01</span>
+              <div class="priority-content">
+                <h4>Submit NYC MOME Grant</h4>
+                <p>Deadline Mar 30 — highest readiness score. Draft is done, final review needed.</p>
+              </div>
+            </div>
+            <div class="priority-item">
+              <span class="priority-num">02</span>
+              <div class="priority-content">
+                <h4>Finish Priya Nair Episode Edit</h4>
+                <p>"Designing for Vulnerability" — in editing, target publish Mar 3.</p>
+              </div>
+            </div>
+            <div class="priority-item">
+              <span class="priority-num">03</span>
+              <div class="priority-content">
+                <h4>Confirm TBD Guest for Ep. 4</h4>
+                <p>"Earned vs. Bought Attention" — planned Mar 10, guest TBD.</p>
+              </div>
+            </div>
+            <div class="priority-item">
+              <span class="priority-num">04</span>
+              <div class="priority-content">
+                <h4>Email List Push</h4>
+                <p>Biggest moat gap. Add signup link to all show notes and baroncarr.com.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-head">Platform Health</div>
+          <div style="padding: 16px 24px; display: flex; flex-direction: column; gap: 18px;">
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:13px;font-weight:600">Personal Brand</span>
+                <span style="font-size:13px;font-weight:700;color:#22a870">88</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:88%;background:#22c55e"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:13px;font-weight:600">Institutional Access</span>
+                <span style="font-size:13px;font-weight:700;color:#22a870">85</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:85%;background:#22c55e"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:13px;font-weight:600">Harlem Rootedness</span>
+                <span style="font-size:13px;font-weight:700;color:#22a870">82</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:82%;background:#22c55e"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:13px;font-weight:600">Community (Listeners)</span>
+                <span style="font-size:13px;font-weight:700;color:#e8900a">42</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:42%;background:#f59e0b"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:13px;font-weight:600">Audience / Email List</span>
+                <span style="font-size:13px;font-weight:700;color:#e05555">31</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:31%;background:#ef4444"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:13px;font-weight:600">Newsroom Network</span>
+                <span style="font-size:13px;font-weight:700;color:#e05555">20</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:20%;background:#ef4444"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PODCAST ── -->
+    <div class="panel" id="panel-podcast">
+      <div style="margin-bottom:32px">
+        <div class="section-eyebrow">The Baron Carr Company</div>
+        <h2 class="section-title">Podcast</h2>
+        <p class="section-sub">Episode pipeline, performance metrics, and production status.</p>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:28px">
+        <div class="stat-card">
+          <div class="stat-card-label">Total Views</div>
+          <div class="stat-card-value">8,030</div>
+          <div class="stat-card-sub">Across 2 published episodes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Avg Retention</div>
+          <div class="stat-card-value">80%</div>
+          <div class="stat-card-sub">Above industry average</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">In Production</div>
+          <div class="stat-card-value">2</div>
+          <div class="stat-card-sub">1 editing · 1 planned</div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-head">Episode Pipeline</div>
+        <div style="padding:0 24px 8px;margin-top:8px;display:grid;grid-template-columns:2fr 1.2fr 1fr 1fr 1fr 1fr;gap:8px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid #f0ede8;margin-bottom:0;padding-top:12px;">
+          <span>Title</span><span>Guest</span><span>Status</span><span>Date</span><span>Views</span><span>Retention</span>
+        </div>
+        <div class="table-row" style="grid-template-columns:2fr 1.2fr 1fr 1fr 1fr 1fr">
+          <div class="row-primary">The Trust Gap in Modern Media</div>
+          <div class="row-secondary">Sarah Chen</div>
+          <div><span class="chip chip-published">published</span></div>
+          <div class="row-secondary">Feb 24</div>
+          <div style="font-size:14px;font-weight:600">4,820</div>
+          <div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:78%;background:var(--gold)"></div></div><span class="bar-label">78%</span></div></div>
+        </div>
+        <div class="table-row" style="grid-template-columns:2fr 1.2fr 1fr 1fr 1fr 1fr">
+          <div class="row-primary">How Community Builds Loyalty</div>
+          <div class="row-secondary">Marcus Webb</div>
+          <div><span class="chip chip-published">published</span></div>
+          <div class="row-secondary">Feb 17</div>
+          <div style="font-size:14px;font-weight:600">3,210</div>
+          <div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:82%;background:var(--gold)"></div></div><span class="bar-label">82%</span></div></div>
+        </div>
+        <div class="table-row" style="grid-template-columns:2fr 1.2fr 1fr 1fr 1fr 1fr">
+          <div class="row-primary">Designing for Vulnerability</div>
+          <div class="row-secondary">Priya Nair</div>
+          <div><span class="chip chip-editing">editing</span></div>
+          <div class="row-secondary">Mar 3</div>
+          <div style="color:var(--muted);font-size:13px">—</div>
+          <div style="color:var(--muted);font-size:13px">—</div>
+        </div>
+        <div class="table-row" style="grid-template-columns:2fr 1.2fr 1fr 1fr 1fr 1fr">
+          <div class="row-primary">Earned vs. Bought Attention</div>
+          <div class="row-secondary" style="color:#bbb">TBD</div>
+          <div><span class="chip chip-planned">planned</span></div>
+          <div class="row-secondary">Mar 10</div>
+          <div style="color:var(--muted);font-size:13px">—</div>
+          <div style="color:var(--muted);font-size:13px">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NEWSROOM ── -->
+    <div class="panel" id="panel-newsroom">
+      <div style="margin-bottom:32px">
+        <div class="section-eyebrow">Harlem in Focus</div>
+        <h2 class="section-title">Newsroom</h2>
+        <p class="section-sub">Beat coverage, story pipeline, and source development.</p>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:28px">
+        <div class="stat-card">
+          <div class="stat-card-label">Active Beats</div>
+          <div class="stat-card-value">5</div>
+          <div class="stat-card-sub">3 high priority</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Stories in Pipeline</div>
+          <div class="stat-card-value">7</div>
+          <div class="stat-card-sub">Across all beats</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Sources Cultivated</div>
+          <div class="stat-card-value">23</div>
+          <div class="stat-card-sub">Across 5 beats</div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-head">Beat Coverage</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;padding:12px 24px 8px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid #f0ede8;">
+          <span>Beat</span><span>Priority</span><span>Owner</span><span>Stories</span><span>Sources</span>
+        </div>
+        <div class="beat-row">
+          <div class="row-primary">Housing &amp; Displacement</div>
+          <div><span class="chip chip-high">high</span></div>
+          <div class="row-secondary">Baron</div>
+          <div style="font-size:14px;font-weight:600">3</div>
+          <div style="font-size:14px;font-weight:600;color:var(--gold)">8</div>
+        </div>
+        <div class="beat-row">
+          <div class="row-primary">Small Business &amp; Economy</div>
+          <div><span class="chip chip-high">high</span></div>
+          <div class="row-secondary" style="color:#bbb">TBD</div>
+          <div style="font-size:14px;font-weight:600">1</div>
+          <div style="font-size:14px;font-weight:600;color:var(--gold)">4</div>
+        </div>
+        <div class="beat-row">
+          <div class="row-primary">Education &amp; Youth</div>
+          <div><span class="chip chip-medium">medium</span></div>
+          <div class="row-secondary" style="color:#bbb">TBD</div>
+          <div style="font-size:14px;font-weight:600">0</div>
+          <div style="font-size:14px;font-weight:600;color:var(--gold)">2</div>
+        </div>
+        <div class="beat-row">
+          <div class="row-primary">Culture &amp; Identity</div>
+          <div><span class="chip chip-medium">medium</span></div>
+          <div class="row-secondary">Baron</div>
+          <div style="font-size:14px;font-weight:600">2</div>
+          <div style="font-size:14px;font-weight:600;color:var(--gold)">6</div>
+        </div>
+        <div class="beat-row">
+          <div class="row-primary">Civic Power &amp; Politics</div>
+          <div><span class="chip chip-high">high</span></div>
+          <div class="row-secondary" style="color:#bbb">TBD</div>
+          <div style="font-size:14px;font-weight:600">1</div>
+          <div style="font-size:14px;font-weight:600;color:var(--gold)">3</div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-head">Grant Pipeline</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.2fr;padding:12px 24px 8px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid #f0ede8;">
+          <span>Funder</span><span>Amount</span><span>Deadline</span><span>Status</span><span>Fit</span>
+        </div>
+        <div class="grant-row">
+          <div class="row-primary">Press Forward / Knight Foundation</div>
+          <div class="row-secondary">$50k–$200k</div>
+          <div class="row-secondary">Apr 15</div>
+          <div><span class="chip chip-research">research</span></div>
+          <div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:95%;background:#22c55e"></div></div><span class="bar-label" style="font-size:10px">95%</span></div></div>
+        </div>
+        <div class="grant-row">
+          <div class="row-primary">Lenfest Institute</div>
+          <div class="row-secondary">$25k–$100k</div>
+          <div class="row-secondary">May 1</div>
+          <div><span class="chip chip-draft">draft</span></div>
+          <div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:90%;background:#22c55e"></div></div><span class="bar-label" style="font-size:10px">90%</span></div></div>
+        </div>
+        <div class="grant-row">
+          <div class="row-primary">MacArthur Foundation</div>
+          <div class="row-secondary">$100k+</div>
+          <div class="row-secondary">Rolling</div>
+          <div><span class="chip chip-research">research</span></div>
+          <div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:80%;background:var(--gold)"></div></div><span class="bar-label" style="font-size:10px">80%</span></div></div>
+        </div>
+        <div class="grant-row">
+          <div class="row-primary">NYC Mayor's Office – MOME</div>
+          <div class="row-secondary">$10k–$50k</div>
+          <div class="row-secondary">Mar 30</div>
+          <div><span class="chip chip-ready">ready</span></div>
+          <div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:88%;background:#22c55e"></div></div><span class="bar-label" style="font-size:10px">88%</span></div></div>
+        </div>
+        <div class="grant-row">
+          <div class="row-primary">Tiny News Collective (TNC)</div>
+          <div class="row-secondary">Fiscal sponsor</div>
+          <div class="row-secondary">Rolling</div>
+          <div><span class="chip chip-apply">apply</span></div>
+          <div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:92%;background:#22c55e"></div></div><span class="bar-label" style="font-size:10px">92%</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CONSULTING ── -->
+    <div class="panel" id="panel-consulting">
+      <div style="margin-bottom:32px">
+        <div class="section-eyebrow">The Baron Carr Company</div>
+        <h2 class="section-title">Consulting Practice</h2>
+        <p class="section-sub">Narrative Strategy · Audience Engagement · Executive Advisory</p>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:28px">
+        <div class="stat-card">
+          <div class="stat-card-label">Active Pipeline</div>
+          <div class="stat-card-value">$41k</div>
+          <div class="stat-card-sub">4 clients</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Sectors</div>
+          <div class="stat-card-value">3</div>
+          <div class="stat-card-sub">Corporate · Nonprofit · Housing</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Proposals Out</div>
+          <div class="stat-card-value">1</div>
+          <div class="stat-card-sub">Jazzmobile</div>
+        </div>
+      </div>
+
+      <div class="table-card" style="margin-bottom:22px">
+        <div class="table-head">Active Clients</div>
+        <div class="table-row" style="grid-template-columns:1.5fr 1.5fr 1fr 1fr">
+          <div class="row-primary">Risboro</div>
+          <div class="row-secondary">Affordable Housing</div>
+          <div><span class="chip chip-Active">Active</span></div>
+          <div class="row-value">$12k</div>
+        </div>
+        <div class="table-row" style="grid-template-columns:1.5fr 1.5fr 1fr 1fr">
+          <div class="row-primary">HumanCare Media</div>
+          <div class="row-secondary">Nonprofit</div>
+          <div><span class="chip chip-Active">Active</span></div>
+          <div class="row-value">$8k</div>
+        </div>
+        <div class="table-row" style="grid-template-columns:1.5fr 1.5fr 1fr 1fr">
+          <div class="row-primary">Jazzmobile</div>
+          <div class="row-secondary">Arts / Nonprofit</div>
+          <div><span class="chip chip-Proposal">Proposal</span></div>
+          <div class="row-value">$6k</div>
+        </div>
+        <div class="table-row" style="grid-template-columns:1.5fr 1.5fr 1fr 1fr">
+          <div class="row-primary">Greater Harlem Housing</div>
+          <div class="row-secondary">Affordable Housing</div>
+          <div><span class="chip chip-Active">Active</span></div>
+          <div class="row-value">$15k</div>
+        </div>
+      </div>
+
+      <div class="dark-card">
+        <div class="dark-card-eyebrow">Services · Three Core Engagements</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+          <div class="service-item">
+            <div class="service-num">01</div>
+            <div class="service-title">Narrative Strategy</div>
+            <div class="service-tags">
+              <span class="service-tag">Messaging Framework</span>
+              <span class="service-tag">Brand Voice</span>
+              <span class="service-tag">Comms Audit</span>
+            </div>
+          </div>
+          <div class="service-item">
+            <div class="service-num">02</div>
+            <div class="service-title">Audience Engagement</div>
+            <div class="service-tags">
+              <span class="service-tag">Community Listening</span>
+              <span class="service-tag">Stakeholder Maps</span>
+              <span class="service-tag">Trust Metrics</span>
+            </div>
+          </div>
+          <div class="service-item">
+            <div class="service-num">03</div>
+            <div class="service-title">Executive Advisory</div>
+            <div class="service-tags">
+              <span class="service-tag">Leadership Comms</span>
+              <span class="service-tag">Crisis Narrative</span>
+              <span class="service-tag">Thought Leadership</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MOAT SCORE ── -->
+    <div class="panel" id="panel-moat">
+      <div style="margin-bottom:32px">
+        <div class="section-eyebrow">Platform Defensibility</div>
+        <h2 class="section-title">Moat Score</h2>
+        <p class="section-sub">How hard would it be for someone to replicate this entire platform?</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:22px">
+        <div class="moat-score-card">
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold-light);margin-bottom:16px">Overall Score</div>
+          <div class="moat-big-num">58</div>
+          <div style="font-size:14px;color:rgba(245,242,236,.4);margin-top:6px">out of 100</div>
+          <div class="moat-badge">Strong &amp; growing</div>
+          <p class="moat-desc">Your personal brand, Harlem rootedness, and institutional access are rare. Email list and community are your growth levers.</p>
+        </div>
+
+        <div class="table-card" style="margin-bottom:0">
+          <div class="table-head">Breakdown</div>
+          <div style="padding:20px 28px;display:flex;flex-direction:column;gap:18px">
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <div>
+                  <span style="font-size:13px;font-weight:600">Personal Brand</span>
+                  <span style="font-size:11px;color:var(--muted);margin-left:10px">25+ yrs exec + journalism in progress = rare combo</span>
+                </div>
+                <span style="font-size:13px;font-weight:700;color:#22a870">88</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:88%;background:#22c55e"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <div>
+                  <span style="font-size:13px;font-weight:600">Harlem Rootedness</span>
+                  <span style="font-size:11px;color:var(--muted);margin-left:10px">GH Chamber, housing orgs, Rucker Park doc — embedded</span>
+                </div>
+                <span style="font-size:13px;font-weight:700;color:#22a870">82</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:82%;background:#22c55e"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <div>
+                  <span style="font-size:13px;font-weight:600">Institutional Access</span>
+                  <span style="font-size:11px;color:var(--muted);margin-left:10px">JPMorgan, Allianz background opens doors others can't</span>
+                </div>
+                <span style="font-size:13px;font-weight:700;color:#22a870">85</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:85%;background:#22c55e"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <div>
+                  <span style="font-size:13px;font-weight:600">Audience / Email List</span>
+                  <span style="font-size:11px;color:var(--muted);margin-left:10px">Biggest gap — prioritize list-building now</span>
+                </div>
+                <span style="font-size:13px;font-weight:700;color:#e05555">31</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:31%;background:#ef4444"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <div>
+                  <span style="font-size:13px;font-weight:600">Community (Listeners)</span>
+                  <span style="font-size:11px;color:var(--muted);margin-left:10px">Discord or listener circle would compound fast</span>
+                </div>
+                <span style="font-size:13px;font-weight:700;color:#e8900a">42</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:42%;background:#f59e0b"></div></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <div>
+                  <span style="font-size:13px;font-weight:600">Newsroom Network</span>
+                  <span style="font-size:11px;color:var(--muted);margin-left:10px">Early stage — WJFF + TNC partnerships are the move</span>
+                </div>
+                <span style="font-size:13px;font-weight:700;color:#e05555">20</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:20%;background:#ef4444"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-head">Top 3 Actions to Deepen the Moat</div>
+        <div style="padding:20px 24px">
+          <div class="action-grid">
+            <div class="action-card">
+              <div class="action-icon">✉️</div>
+              <div class="action-title">Build the Email List to 1,000</div>
+              <div class="action-desc">Mention it every episode. Add signup to all show notes. Link from baroncarr.com. This is your owned audience — nothing else compounds like it.</div>
+            </div>
+            <div class="action-card">
+              <div class="action-icon">🤝</div>
+              <div class="action-title">Formalize WJFF + TNC Partnerships</div>
+              <div class="action-desc">WJFF gives you radio distribution and a trusted Catskill→NYC pipeline. TNC gives you fiscal sponsorship and a newsroom peer network.</div>
+            </div>
+            <div class="action-card">
+              <div class="action-icon">📍</div>
+              <div class="action-title">Launch Harlem Community Circle</div>
+              <div class="action-desc">A small, free gathering (even monthly) for Harlem residents to shape newsroom coverage. Not just distribution — genuine co-creation with the community.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function switchTab(name) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.dash-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('panel-' + name).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+</html>
