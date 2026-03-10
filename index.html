@@ -467,3 +467,9 @@ const observer=new IntersectionObserver((entries)=>{
 reveals.forEach(el=>observer.observe(el));
 function handleSubmit(e){
   e.preventDefault();
+  const btn=document.querySelector('.btn-submit');
+  if(btn) btn.textContent='Sent.';
+}
+</script>
+</body>
+</html>
